@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Piin desimaalit – muistitesti</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", sans-serif; margin: 24px; background: #f7f9fc; color: #111827; }
+    .card { max-width: 720px; background: #fff; margin: 0 auto; padding: 20px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; }
+    .desc { color: #6b7280; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+    label { font-weight: 600; }
+    input[type="text"] { flex: 1 1 360px; padding: 12px; font-size: 1rem; border: 1px solid #e5e7eb; border-radius: 8px; outline: none; background: #fff; }
+    input[type="text"]:focus { border-color: #2563eb; box-shadow: 0 0 0 4px #dbeafe; }
+    button { padding: 10px 14px; font-size: 1rem; border: none; border-radius: 8px; cursor: pointer; background: #2563eb; color: #fff; }
+    button.secondary { background: #e5e7eb; color: #111827; }
+    .result { margin-top: 10px; font-weight: 700; }
+    .result.ok { color: #16a34a; }
+    .result.bad { color: #dc2626; }
+    .markup { font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; background: #f9fafb; border: 1px dashed #e5e7eb; border-radius: 8px; padding: 10px 12px; min-height: 42px; white-space: pre-wrap; word-break: break-word; margin-top: 8px; }
+    .ch-ok { color: #16a34a; }
+    .ch-bad { color: #dc2626; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card" role="region" aria-label="Piin desimaalien muistitesti">
+    <h1>Piin desimaalit – muistitesti</h1>
+    <p class="desc">Aloita kirjoittamalla <strong>3.</strong> ja jatka desimaaleja. Ajastinta ei käytetä; paina <em>Tarkista</em> kun olet valmis.</p>
+
+    <!-- Syöte + kontrollit -->
+    <div class="row">
+      <label for="pi-input">Syöte:</label>
+      <input id="pi-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Kirjoita esim. 3.1415926…">
+      <button id="check-btn" class="secondary">Tarkista</button>
+    </div>
+
+    <!-- Vasta tarkistuksessa näytettävä väripalautus -->
+    <div id="live-markup" class="markup" aria-live="polite"></div>
+    <div id="result" class="result"></div>
+  </div>
+
+<script>
+  // Pi-merkkijono (sis. "3.")
+  const PI_STR = "3." +
+    "1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679" +
+    "8214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196";
+
+  // DOM
+  const inputEl = document.getElementById("pi-input");
+  const checkBtn = document.getElementById("check-btn");
+  const liveEl = document.getElementById("live-markup");
+  const resultEl = document.getElementById("result");
+
+  // Apufunktiot
+  function normalizeInput(raw) {
+    // Poista välit, korvaa pilkku pisteeksi (mobiiliystävällisyys)
+    return (raw || "").trim().replace(/\s+/g, "").replace(/,/g, ".");
+  }
+  function countMatchingPrefix(user, reference) {
+    let c = 0; const len = Math.min(user.length, reference.length);
+    for (let i = 0; i < len; i++) { if (user[i] === reference[i]) c++; else break; }
+    return c;
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+
+  // Tarkistuksessa tehdään korostus: oikeat vihreällä, väärät punaisella
+  function renderCheckedMarkup(user) {
+    let html = "";
+    const len = user.length;
+    for (let i = 0; i < len; i++) {
+      const ch = user[i] || " ";
+      const exp = PI_STR[i] ?? "";
+      if (ch === exp) {
+        html += `<span class="ch-ok">${escapeHtml(ch)}</span>`;
+      } else {
+        html += `<span class="ch-bad">${escapeHtml(ch)}</span>`;
+      }
+    }
+    // (Halutessasi voit näyttää odotetut merkit käyttäjän jälkeen; nyt ei näytetä vihjeitä.)
+    liveEl.innerHTML = html;
+  }
+
+  function check() {
+    const userRaw = inputEl.value;
+    const user = normalizeInput(userRaw);
+
+    // Tyhjä syöte: tyhjennetään näkymät ja palataan
+    if (!user) {
+      liveEl.innerHTML = "";
+      resultEl.className = "result";
+      resultEl.textContent = "Syöte on tyhjä.";
+      return;
+    }
+
+    const match = countMatchingPrefix(user, PI_STR);
+    renderCheckedMarkup(user);
+
+    const ok = match > 2; // vähintään "3." + yksi desimaali
+    resultEl.className = ok ? "result ok" : "result bad";
+    result    resultEl.textContent = `Muistit oikein ${match} merkkiä!`;
+  }
+
+  // Tapahtumat: ei live-värivihjettä inputissa; palautteet vasta Tarkista-painikkeesta
+  checkBtn.addEventListener("click", check);
+  inputEl.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); check(); } });
+</script>
+</body>
